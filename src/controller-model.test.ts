@@ -144,9 +144,12 @@ for (const side of ["left", "pro"] as const) {
   });
 }
 
-test("rail buttons press inward on both mirrored Joy-Cons", () => {
+test("rail buttons follow the mirrored SL/SR order and press inward", () => {
   const left = buildControllerModel("left");
   const right = buildControllerModel("right");
+  // Upright, viewed from the front: L has SL above SR; R has SR above SL.
+  expect(left.buttons.slL!.position.y).toBeGreaterThan(left.buttons.srL!.position.y);
+  expect(right.buttons.srR!.position.y).toBeGreaterThan(right.buttons.slR!.position.y);
   expect(left.buttons.slL!.position.x).toBeGreaterThan(0);
   expect(right.buttons.slR!.position.x).toBeLessThan(0);
   expect(left.buttons.slL!.userData.pressDirection.x).toBeCloseTo(-1, 10);

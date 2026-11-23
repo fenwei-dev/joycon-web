@@ -294,7 +294,8 @@ function buildJoyCon(model: ControllerModel, left: boolean) {
     cap.rotation.y = left ? Math.PI / 2 : -Math.PI / 2;
     cap.position.set(railX + (left ? 0.13 : -0.13), y, 0);
     model.group.add(cap);
-    register(model, left ? (i === 0 ? "slL" : "srL") : (i === 0 ? "slR" : "srR"), cap);
+    // The right rail is mirrored: SR is above SL when the controller is upright.
+    register(model, left ? (i === 0 ? "slL" : "srL") : (i === 0 ? "srR" : "slR"), cap);
   }
   for (let i = 0; i < 4; i++) {
     const led = box(0.018, 0.085, 0.075, 0.008, 0x525a50);

@@ -108,6 +108,22 @@ describe("controller detection", () => {
 });
 
 describe("standard input report parsing", () => {
+  test("decodes right SL/SR independently without swapping their protocol bits", () => {
+    for (const reportId of [0x30, 0x21]) {
+      const jc = fakeJoyCon(JOYCON_R_PID);
+      const body = new Uint8Array(48);
+      body[2] = 0x10; // Right SR.
+      (jc as any).handleInputReport({ reportId, data: new DataView(body.buffer) });
+      expect(jc.state.buttons.srR).toBe(true);
+      expect(jc.state.buttons.slR).toBe(false);
+
+      body[2] = 0x20; // Right SL, with SR released.
+      (jc as any).handleInputReport({ reportId, data: new DataView(body.buffer) });
+      expect(jc.state.buttons.slR).toBe(true);
+      expect(jc.state.buttons.srR).toBe(false);
+    }
+  });
+
   test("decodes battery, buttons, sticks, and the last IMU frame", () => {
     // Pro Controller shares the left Joy-Con's IMU axis convention.
     const jc = fakeJoyCon(0x2009);
