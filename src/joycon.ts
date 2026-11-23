@@ -1,5 +1,6 @@
 // Joy-Con HID driver via WebHID.
 // Protocol references: dekuNukem/Nintendo_Switch_Reverse_Engineering
+import { encodeRumble, encodeTone, NEUTRAL_RUMBLE, type RumbleTone } from "./rumble";
 
 export const NINTENDO_VENDOR_ID = 0x057e;
 export const JOYCON_L_PID = 0x2006;
@@ -109,6 +110,8 @@ export class JoyCon {
   private listeners = new Set<StateListener>();
   private pendingSubcommand: PendingSubcommand | null = null;
   private subcommandQueue: Promise<unknown> = Promise.resolve();
+  private outputQueue: Promise<unknown> = Promise.resolve();
+  private currentRumble = new Uint8Array([...NEUTRAL_RUMBLE, ...NEUTRAL_RUMBLE]);
   private gyroBias = { x: 0, y: 0, z: 0 };
   private lastImuTime = 0;
   private calibrated = false;
@@ -200,6 +203,7 @@ export class JoyCon {
 
   async close() {
     try {
+      if (this.device.opened) await this.rumbleStop().catch(() => {});
       this.pendingSubcommand?.resolve(new DataView(new ArrayBuffer(0)));
       this.pendingSubcommand = null;
       this.device.removeEventListener("inputreport", this.handleInputReport);
@@ -217,7 +221,7 @@ export class JoyCon {
 
   private buildRumbleNeutral(): Uint8Array {
     // Neutral rumble (no vibration), 8 bytes
-    return new Uint8Array([0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40]);
+    return new Uint8Array([...NEUTRAL_RUMBLE, ...NEUTRAL_RUMBLE]);
   }
 
   private async sendOutput(reportId: number, payload: Uint8Array) {
@@ -227,7 +231,10 @@ export class JoyCon {
     const size = Math.max(payload.length, expected);
     const buf = new ArrayBuffer(size);
     new Uint8Array(buf).set(payload);
-    await this.device.sendReport(reportId, buf);
+    // Keep all output writes ordered, including Stop after an in-flight tone.
+    const result = this.outputQueue.then(() => this.device.sendReport(reportId, buf));
+    this.outputQueue = result.catch(() => {});
+    await result;
   }
 
   private outputSizeCache = new Map<number, number>();
@@ -253,7 +260,8 @@ export class JoyCon {
       // Output report 0x01 body: packet#(1) + rumble(8) + subcmdId(1) + args(N) = 10 + N bytes.
       const payload = new Uint8Array(10 + args.length);
       payload[0] = this.nextPacketNumber();
-      payload.set(this.buildRumbleNeutral(), 1);
+      // Changing LEDs must not replace a playing note with neutral rumble.
+      payload.set(this.currentRumble, 1);
       payload[9] = subcmd;
       if (args.length) payload.set(args, 10);
 
@@ -326,16 +334,26 @@ export class JoyCon {
   }
 
   async rumble(lowFreq: number, lowAmp: number, highFreq: number, highAmp: number) {
-    // Simplified HD rumble encoding for both sides (one rumble payload, no subcommand).
     const data = encodeRumble(lowFreq, lowAmp, highFreq, highAmp);
+    await this.sendRumble(data, data);
+  }
+
+  /** Independent musical pitches for the two handles (null = silence). */
+  async rumbleTones(left: RumbleTone | null, right: RumbleTone | null = left) {
+    await this.sendRumble(encodeTone(left), encodeTone(right));
+  }
+
+  private async sendRumble(left: Uint8Array, right: Uint8Array) {
+    this.currentRumble.set(left, 0);
+    this.currentRumble.set(right, 4);
     const payload = new Uint8Array(9);
     payload[0] = this.nextPacketNumber();
-    payload.set(data, 1); // left 4 bytes
-    payload.set(data, 5); // right 4 bytes
+    payload.set(this.currentRumble, 1);
     await this.sendOutput(0x10, payload);
   }
 
   async rumbleStop() {
+    this.currentRumble.set(this.buildRumbleNeutral());
     const payload = new Uint8Array(9);
     payload[0] = this.nextPacketNumber();
     payload.set(this.buildRumbleNeutral(), 1);
@@ -666,41 +684,4 @@ export function parseSubcommandReply(
 export function buildHomeLightPayload(intensity: number): Uint8Array {
   const i = Math.max(0, Math.min(15, Math.round(intensity)));
   return new Uint8Array([0x01, i << 4, i << 4, 0x00]);
-}
-
-// --- HD Rumble encoding (very approximate). Encodes a single low+high tone.
-// Frequency ranges: low 41-626 Hz, high 82-1252 Hz, amp 0..1.
-function encodeRumble(lowFreq: number, lowAmp: number, highFreq: number, highAmp: number): Uint8Array {
-  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-  const hf = clamp(highFreq, 82, 1252);
-  const lf = clamp(lowFreq, 41, 626);
-  const ha = clamp(highAmp, 0, 1);
-  const la = clamp(lowAmp, 0, 1);
-
-  // Encode high freq as 9-bit value (per dekuNukem)
-  const hfEnc = (Math.round(32 * Math.log2(hf / 10)) - 0x60) & 0x1ff;
-  const lfEnc = (Math.round(32 * Math.log2(lf / 10)) - 0x40) & 0x7f;
-  const haEnc = encodeAmp(ha) & 0xff; // 8-bit
-  const laEnc = encodeAmpLow(la) & 0xff; // mapped
-
-  const out = new Uint8Array(4);
-  out[0] = hfEnc & 0xff;
-  out[1] = (haEnc & 0xfe) | ((hfEnc >> 8) & 0x01);
-  out[2] = (lfEnc & 0x7f) | ((laEnc & 0x01) << 7);
-  out[3] = (laEnc >> 1) & 0x7f;
-  // Set the "amp on" bit pattern - default base from neutral rumble
-  out[1] |= 0x40;
-  return out;
-}
-
-function encodeAmp(amp: number) {
-  if (amp <= 0) return 0;
-  if (amp >= 1) return 0xc8;
-  // Approximate mapping
-  return Math.round(amp * 0xc8);
-}
-function encodeAmpLow(amp: number) {
-  if (amp <= 0) return 0;
-  if (amp >= 1) return 0x72;
-  return Math.round(amp * 0x72);
 }

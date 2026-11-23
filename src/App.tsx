@@ -28,6 +28,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { JoyCon, type JoyConSide, type JoyConState } from "./joycon";
 import { SceneController, type SceneUnit } from "./scene";
 import { imuToEuler } from "./orientation";
+import { MusicPanel } from "./MusicPanel";
 
 interface ConnectedController {
   id: number;
@@ -453,6 +454,7 @@ export default function App() {
               key={unit.id}
               className={`controller-group${unit.kind === "pair" ? " pair" : ""}`}
             >
+              <MusicPanel controllers={unit.controllers.map((controller) => controller.joycon)} />
               {unit.controllers.map((c) => (
                 <ControllerPanel
                   key={c.id}
@@ -813,13 +815,6 @@ function ControllerPanel({
     try { await joycon.setHomeLight(Math.round(v * 15)); } catch {}
   };
 
-  const handleRumble = async () => {
-    try {
-      await joycon.rumble(160, 0.7, 320, 0.7);
-      setTimeout(() => joycon.rumbleStop().catch(() => {}), 400);
-    } catch {}
-  };
-
   const resetOrientation = () => joycon.resetOrientation();
 
   return (
@@ -879,12 +874,6 @@ function ControllerPanel({
           <span className="value">{Math.round(homeIntensity * 100)}%</span>
         </div>
       )}
-
-      <div className="block">
-        <h3>Rumble</h3>
-        <button className="ghost" onClick={handleRumble}>Pulse (400 ms)</button>
-        <button className="ghost" onClick={() => joycon.rumbleStop().catch(() => {})}>Stop</button>
-      </div>
 
       <div className="block">
         <h3>Orientation</h3>

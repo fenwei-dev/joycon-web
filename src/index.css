@@ -469,6 +469,38 @@ input[type="range"]::-webkit-slider-thumb {
 .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .small { font-size: 11px; line-height: 1.5; }
 
+button:disabled, .music-import.disabled { opacity: 0.5; cursor: not-allowed; }
+.music-panel { border-top: 2px solid var(--accent); }
+.music-panel header { margin-bottom: 14px; }
+.music-hint { margin: 6px 0; color: var(--text-dim); font-size: 11px; line-height: 1.5; }
+.music-label, .music-settings label { display: block; font-size: 11px; color: var(--text-dim); }
+.music-panel select, .music-panel input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elev);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.music-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+.music-settings label span { float: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.music-settings input[type="range"] { margin: 12px 0 4px; }
+.music-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.music-actions .primary { color: white; }
+.music-import { position: relative; padding: 8px 0; font-size: 11px; color: var(--accent); cursor: pointer; }
+.music-import input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: inherit; }
+.music-import:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.music-progress { width: 100%; height: 6px; margin-top: 16px; accent-color: var(--accent); }
+.music-credit { margin: 6px 0; font-size: 10px; color: var(--text-faint); line-height: 1.5; }
+.music-credit a { color: var(--text-dim); }
+.music-pitches { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+.music-pitches summary { color: var(--text-dim); font-size: 11px; cursor: pointer; }
+.music-error { margin: 10px 0 0; color: var(--danger); font-size: 12px; line-height: 1.5; }
+
 @media (max-width: 1000px) {
   .layout { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
   .sidebar { border-left: none; border-top: 1px solid var(--border); }
