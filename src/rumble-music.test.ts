@@ -49,15 +49,35 @@ describe("score validation", () => {
     ]) expect(() => parseRumbleScore(value)).toThrow();
   });
 
-  test("all bundled tunes validate, and the Bach excerpts have two independent voices", () => {
+  test("all bundled tunes validate, and two-voice presets have independent voices", () => {
     expect(RUMBLE_TUNES).toHaveLength(9);
     for (const tune of RUMBLE_TUNES) {
       expect(parseRumbleScore(tune.score)).toEqual(tune.score);
       expect(scoreDuration(tune.score)).toBeGreaterThan(4);
-      if (tune.id.startsWith("invention") || tune.id === "air") {
+      if (tune.id.startsWith("invention") || tune.id === "air" || tune.id === "ah-vous-dirai-je") {
         expect(tune.score.segments.some((s) => s.leftFrequency > 0 && s.rightFrequency > 0 && s.leftFrequency !== s.rightFrequency)).toBe(true);
       }
     }
+  });
+
+  test("Mozart Ah vous dirai-je, maman includes Theme and Variations I–II in two voices", () => {
+    const tune = RUMBLE_TUNES.find((item) => item.id === "ah-vous-dirai-je");
+    expect(tune).toBeDefined();
+    const { segments } = tune!.score;
+    expect(scoreDuration(tune!.score)).toBeCloseTo(73, 1);
+    // Theme opens on C2 (left) + C4 (right) after down-octave transposition.
+    expect(segments[0]?.leftFrequency).toBeCloseTo(65.4064, 2);
+    expect(segments[0]?.rightFrequency).toBeCloseTo(261.6256, 2);
+    // Variation I (24.5–48.5 s) has fast right-hand 16th runs against slower left-hand bass.
+    const var1 = segments.filter((s) => s.start >= 24.5 && s.start < 48.5);
+    const var1RightChanges = var1.filter((s, i) => i > 0 && s.rightFrequency > 0 && s.rightFrequency !== var1[i - 1]!.rightFrequency).length;
+    const var1LeftChanges = var1.filter((s, i) => i > 0 && s.leftFrequency > 0 && s.leftFrequency !== var1[i - 1]!.leftFrequency).length;
+    expect(var1RightChanges).toBeGreaterThan(var1LeftChanges * 2);
+    // Variation II (49–73 s) swaps the fast 16th-note runs into the left hand.
+    const var2 = segments.filter((s) => s.start >= 49 && s.start < 73);
+    const var2RightChanges = var2.filter((s, i) => i > 0 && s.rightFrequency > 0 && s.rightFrequency !== var2[i - 1]!.rightFrequency).length;
+    const var2LeftChanges = var2.filter((s, i) => i > 0 && s.leftFrequency > 0 && s.leftFrequency !== var2[i - 1]!.leftFrequency).length;
+    expect(var2LeftChanges).toBeGreaterThan(var2RightChanges * 2);
   });
 });
 

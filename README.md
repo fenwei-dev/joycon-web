@@ -40,8 +40,9 @@ arrow keys, then press **Space** to drop.
 
 Each controller unit has an **HD Rumble Music** panel:
 
-- Choose Air on the G String, six Bach Inventions, Rondo alla Turca, or Twinkle,
-  then click **Play tune**. Classical presets are short excerpts.
+- Choose Air on the G String, six Bach Inventions, Rondo alla Turca, or
+  Mozart's *Ah vous dirai-je, maman* (Theme, Variations I–II), then click
+  **Play tune**. Classical presets are short excerpts.
 - A Pro Controller plays lower voice/bass in the left handle and melody/upper
   voice in the right. Link two Joy-Cons using **Arrange** for the same two-voice
   playback. A lone Joy-Con plays the melody on its own actuator.

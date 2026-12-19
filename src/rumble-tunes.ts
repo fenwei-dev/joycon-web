@@ -1,4 +1,5 @@
 import air from "./scores/air.json";
+import ahVousDiraiJe from "./scores/ah-vous-dirai-je.json";
 import rondo from "./scores/rondo.json";
 import invention01 from "./scores/invention-01.json";
 import invention04 from "./scores/invention-04.json";
@@ -6,7 +7,7 @@ import invention06 from "./scores/invention-06.json";
 import invention08 from "./scores/invention-08.json";
 import invention13 from "./scores/invention-13.json";
 import invention14 from "./scores/invention-14.json";
-import { parseRumbleScore, type RumbleScore, type RumbleSegment } from "./rumble-music";
+import { parseRumbleScore, type RumbleScore } from "./rumble-music";
 
 export interface RumbleTune {
   id: string;
@@ -25,17 +26,6 @@ function invention(number: string, key: string, segments: unknown, maintainer = 
     source: `https://www.mutopiaproject.org/ftp/BachJS/BWV${bwv}/bach-invention-${number}/`,
     license: maintainer === "jeff covey" ? "CC BY-SA 3.0" : "Public domain",
   };
-}
-
-const twinkle: RumbleSegment[] = [];
-let start = 0;
-for (const [note, beats] of [
-  [60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2],
-  [65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2],
-] as const) {
-  const frequency = 440 * 2 ** ((note - 69) / 12);
-  twinkle.push({ start, duration: beats * 0.32 * 0.8, leftFrequency: frequency, rightFrequency: frequency });
-  start += beats * 0.32;
 }
 
 export const RUMBLE_TUNES: readonly RumbleTune[] = [
@@ -59,5 +49,11 @@ export const RUMBLE_TUNES: readonly RumbleTune[] = [
     source: "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108",
     license: "Public domain",
   },
-  { id: "twinkle", score: { name: "Twinkle, Twinkle, Little Star", segments: twinkle } },
+  {
+    id: "ah-vous-dirai-je",
+    score: parseRumbleScore(ahVousDiraiJe, "Mozart · Ah vous dirai-je, maman (Theme, Var. I–II)"),
+    credit: "Eric Bréchemier (Mozart autograph & 1785 first edition)",
+    source: "https://github.com/eric-brechemier/mozart-kv265",
+    license: "Public domain (CC0 1.0)",
+  },
 ];
